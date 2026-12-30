@@ -18,13 +18,17 @@ package com.android.quickstep.views;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -34,6 +38,7 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Insettable;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.display.DisplayController;
@@ -52,7 +57,8 @@ import java.util.Arrays;
  * View for showing action buttons in Overview
  */
 public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayout
-        implements OnClickListener, Insettable {
+        implements OnClickListener, Insettable,
+        SharedPreferences.OnSharedPreferenceChangeListener {
     public static final String TAG = "OverviewActionsView";
     private final Rect mInsets = new Rect();
 
@@ -169,6 +175,15 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     private boolean mIsGroupedTask = false;
     private boolean mCanSaveAppPair = false;
 
+    private String mRecentsActions = "both";
+    // Only the launcher recents host the "Clear all" button in this row (LauncherRecentsView);
+    // the fallback recents and the Go launcher keep it in the carousel / elsewhere.
+    private boolean mRowClearAllSupported = false;
+    private final SharedPreferences mPrefs;
+    private boolean mPrefsRegistered;
+    @Nullable
+    private MemInfoView mMemInfoView;
+
     public OverviewActionsView(Context context) {
         this(context, null);
     }
@@ -179,6 +194,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     public OverviewActionsView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr, 0);
+        mPrefs = LauncherPrefs.getPrefs(context);
+        mRecentsActions = LauncherPrefs.RECENTS_ACTIONS.get(context);
     }
 
     @Override
@@ -203,6 +220,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
                 for (MultiValueAlpha multiValueAlpha : mMultiValueAlphas) {
                     multiValueAlpha.get(index).setValue(mAlphaProperties[index].value);
                 }
+                updateMemInfoAlpha();
             }, 1f /* initialValue */);
         }
 
@@ -214,6 +232,178 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
+        updateActionButtonVisibility();
+
+        // Memory summary under the cards (overview_actions_container.xml). Optional: the go
+        // layout and older layouts do not have it.
+        mMemInfoView = findViewById(R.id.recents_meminfo);
+        updateMemInfoVisibility();
+        updateMemInfoAlpha();
+        updateMemInfoPosition();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!mPrefsRegistered) {
+            mPrefs.registerOnSharedPreferenceChangeListener(this);
+            mPrefsRegistered = true;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (mPrefsRegistered) {
+            mPrefs.unregisterOnSharedPreferenceChangeListener(this);
+            mPrefsRegistered = false;
+        }
+        super.onDetachedFromWindow();
+    }
+
+    private boolean showScreenshotButton() {
+        return "screenshot".equals(mRecentsActions) || "both".equals(mRecentsActions);
+    }
+
+    private boolean showClearAllButton() {
+        return "clear_all".equals(mRecentsActions) || "both".equals(mRecentsActions);
+    }
+
+    /**
+     * Tells the row whether the host recents view supports its "Clear all" button (only
+     * LauncherRecentsView does; the fallback recents keep clear-all in the carousel).
+     */
+    public void setRowClearAllSupported(boolean supported) {
+        if (mRowClearAllSupported == supported) {
+            return;
+        }
+        mRowClearAllSupported = supported;
+        updateActionButtonVisibility();
+    }
+
+    /**
+     * Applies the "Buttons under cards" preference: the chosen buttons are shown in the row
+     * below the cards, the others are removed from the layout. When only one button is left it
+     * is centered under the cards: the row is a centered wrap_content LinearLayout, so the
+     * Clear all button only has to drop its start margin (the gap to the hidden Screenshot
+     * button) to sit exactly in the middle.
+     */
+    private void updateActionButtonVisibility() {
+        boolean showScreenshot = showScreenshotButton();
+        boolean showClearAll = showClearAllButton() && mRowClearAllSupported;
+        View screenshotButton = findViewById(R.id.action_screenshot);
+        if (screenshotButton != null) {
+            int visibility = showScreenshot ? VISIBLE : GONE;
+            if (screenshotButton.getVisibility() != visibility) {
+                screenshotButton.setVisibility(visibility);
+            }
+        }
+        View clearAllButton = findViewById(R.id.action_clear_all);
+        if (clearAllButton != null) {
+            int visibility = showClearAll ? VISIBLE : GONE;
+            if (clearAllButton.getVisibility() != visibility) {
+                clearAllButton.setVisibility(visibility);
+            }
+            ViewGroup.LayoutParams params = clearAllButton.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams marginParams) {
+                int spacing = showScreenshot
+                        ? getResources().getDimensionPixelSize(
+                                R.dimen.overview_actions_button_spacing)
+                        : 0;
+                if (marginParams.getMarginStart() != spacing) {
+                    marginParams.setMarginStart(spacing);
+                    clearAllButton.setLayoutParams(marginParams);
+                }
+            }
+        }
+        if (mActionButtons != null) {
+            mActionButtons.requestLayout();
+        }
+    }
+
+    /**
+     * Shows or hides the memory summary according to the "Memory info" preference. The line
+     * itself lives in overview_actions_container.xml below the action buttons; it is centered
+     * and sits just above the navigation bar, so neither the cards nor the buttons have to move.
+     */
+    private void updateMemInfoVisibility() {
+        if (mMemInfoView == null) {
+            return;
+        }
+        boolean show = LauncherPrefs.RECENTS_MEMINFO.get(getContext());
+        int visibility = show ? VISIBLE : GONE;
+        if (mMemInfoView.getVisibility() != visibility) {
+            mMemInfoView.setVisibility(visibility);
+        }
+        if (show) {
+            mMemInfoView.refresh();
+            updateMemInfoAlpha();
+            updateMemInfoPosition();
+        }
+    }
+
+    /**
+     * The memory summary follows the same alphas as the action row (fullscreen progress, hidden
+     * flags, scroll, etc.), so it fades together with the Screenshot / Clear all buttons.
+     */
+    private void updateMemInfoAlpha() {
+        if (mMemInfoView == null) {
+            return;
+        }
+        float alpha = 1f;
+        for (int i = 0; i < NUM_ALPHAS; i++) {
+            alpha *= mAlphaProperties[i].value;
+        }
+        mMemInfoView.setViewAlpha(alpha);
+    }
+
+    /**
+     * Centers the memory summary horizontally and vertically in the free band between the
+     * action row ("Screenshot / Clear all") and the navigation bar: the line sits right in the
+     * middle of that band. If the band is too narrow, or on large screens, it falls back to
+     * {@code recents_meminfo_bottom_margin} (6dp) above the navigation bar / taskbar so it never
+     * rides over them.
+     */
+    private void updateMemInfoPosition() {
+        if (mMemInfoView == null || mDp == null) {
+            return;
+        }
+        ViewGroup.LayoutParams params = mMemInfoView.getLayoutParams();
+        if (!(params instanceof FrameLayout.LayoutParams frameParams)) {
+            return;
+        }
+        int bottomInset = mDp.getOverviewActionsClaimedSpaceBelow();
+        int minGap = getResources().getDimensionPixelSize(R.dimen.recents_meminfo_bottom_margin);
+        int bottomMargin = bottomInset + minGap;
+        if (!mDp.getDeviceProperties().isLargeScreen()) {
+            // getBottomMargin() is the action row's bottom margin, so its bottom edge is at
+            // height - getBottomMargin(), and the navigation bar starts at height - bottomInset.
+            Paint.FontMetricsInt fm = mMemInfoView.getPaint().getFontMetricsInt();
+            int textHeight = fm.descent - fm.ascent;
+            int freeBand = getBottomMargin() - bottomInset;
+            if (freeBand > textHeight) {
+                bottomMargin = bottomInset + (freeBand - textHeight) / 2;
+            }
+        }
+        int gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        if (frameParams.bottomMargin != bottomMargin || frameParams.gravity != gravity) {
+            frameParams.bottomMargin = bottomMargin;
+            frameParams.gravity = gravity;
+            mMemInfoView.setLayoutParams(frameParams);
+        }
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+        if (LauncherPrefs.RECENTS_ACTIONS.getSharedPrefKey().equals(key)) {
+            mRecentsActions = LauncherPrefs.RECENTS_ACTIONS.get(getContext());
+            updateActionButtonVisibility();
+        } else if (LauncherPrefs.RECENTS_MEMINFO.getSharedPrefKey().equals(key)) {
+            updateMemInfoVisibility();
+        } else if (LauncherPrefs.RECENTS_MEMINFO_ZRAM.getSharedPrefKey().equals(key)) {
+            if (mMemInfoView != null) {
+                mMemInfoView.refresh();
+            }
+        }
     }
 
     /**
@@ -409,6 +599,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     public void updateVerticalMargin(NavigationMode mode) {
         updateActionBarPosition(mActionButtons);
         updateActionBarPosition(mSaveAppPairButton);
+        updateMemInfoPosition();
     }
 
     /** Positions actions buttons according to device settings and insets. */

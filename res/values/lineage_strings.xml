@@ -85,4 +85,13 @@
     <string name="recents_style_staple">Kami style</string>
     <string name="recents_style_ios">iOS style</string>
     <string name="recents_style_oxygen">OxygenOS style</string>
+    <string name="recents_style_hyperos">HyperOS style</string>
+    <string name="recents_actions_title">Buttons under cards</string>
+    <string name="recents_actions_screenshot">Screenshot</string>
+    <string name="recents_actions_clear_all">Clear all</string>
+    <string name="recents_actions_both">Both</string>
+    <string name="recents_actions_none">None</string>
+    <string name="recents_meminfo_title">Memory info</string>
+    <string name="recents_meminfo_zram_title">ZRAM info</string>
+    <string name="meminfo_text">%1$s available | %2$s</string>
 </resources>

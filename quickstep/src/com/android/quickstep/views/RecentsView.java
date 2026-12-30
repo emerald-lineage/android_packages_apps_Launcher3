@@ -1049,11 +1049,14 @@ public abstract class RecentsView<
         // Clear all lives next to the screenshot button in Launcher (see
         // overview_actions_container.xml). The carousel button then only serves the modes where
         // that row is hidden (see isClearAllButtonReachable); the fallback recents keep it as is.
+        // Visibility is owned by OverviewActionsView, which applies the "Buttons under cards"
+        // preference (screenshot / clear all / both / none), but only when this recents view
+        // hosts the row button (LauncherRecentsView, not fallback recents).
+        actionsView.setRowClearAllSupported(hasRowClearAllButton());
         if (hasRowClearAllButton()) {
             View clearAllAction = actionsView.findViewById(R.id.action_clear_all);
             if (clearAllAction != null) {
                 clearAllAction.setOnClickListener(this::dismissAllTasks);
-                clearAllAction.setVisibility(View.VISIBLE);
             }
         }
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
@@ -2140,7 +2143,7 @@ public abstract class RecentsView<
             simulator.taskSecondaryTranslation.value = 0;
             simulator.fullScreenProgress.value = 0;
             simulator.recentsViewScale.value = 1;
-            simulator.setRecentsStyleTransform(1f, 0f);
+            simulator.setRecentsStyleTransform(1f, 0f, 0f);
         });
         // Reapply runningTask related attributes as they might have been reset by
         // resetViewTransforms().
@@ -5833,7 +5836,8 @@ public abstract class RecentsView<
 
     public boolean isStackRecentsStyleActive() {
         return isCustomRecentsStyleActive() && (mRecentsStyle.equals("staple")
-                || mRecentsStyle.equals("ios") || mRecentsStyle.equals("oxygen"));
+                || mRecentsStyle.equals("ios") || mRecentsStyle.equals("oxygen")
+                || mRecentsStyle.equals("hyperos"));
     }
 
     private float getStackStyleOverlapFactor() {
@@ -5877,7 +5881,8 @@ public abstract class RecentsView<
 
     private void updateTaskRecentsStyle(TaskView taskView, int index) {
         if (!isCustomRecentsStyleActive() && taskView.getRecentsScale() == 1f
-                && taskView.getRecentsPrimaryTranslation() == 0f) {
+                && taskView.getRecentsPrimaryTranslation() == 0f
+                && taskView.getRecentsSecondaryTranslation() == 0f) {
             return;
         }
         RecentsPagedOrientationHandler orientation = getPagedOrientationHandler();
@@ -5891,10 +5896,15 @@ public abstract class RecentsView<
                 ? mPageScrolls[index] - orientation.getPrimaryScroll(this)
                         + taskView.getPrimaryDismissTranslationProperty().get(taskView)
                 : 0f;
+        // Geometry of the deck in the recents window's own coordinates (see RecentsStyle).
+        float windowPrimary = orientation.getPrimaryValue(getWidth(), getHeight());
+        float naturalPrimaryCenter = orientation.getPrimaryValue(
+                mLastComputedTaskSize.exactCenterX(), mLastComputedTaskSize.exactCenterY());
         mTaskStyle.update(mRecentsStyle, distance, orientation.getPrimarySize(taskView),
-                mPageSpacing, hasScroll ? progress : 0f, mIsRtl);
+                mPageSpacing, hasScroll ? progress : 0f, mIsRtl,
+                windowPrimary, naturalPrimaryCenter);
         taskView.setRecentsScale(mTaskStyle.scale);
-        taskView.setRecentsTranslation(mTaskStyle.translation);
+        taskView.setRecentsTranslation(mTaskStyle.translation, mTaskStyle.secondaryTranslation);
         taskView.setTranslationZ(mTaskStyle.elevation);
         taskView.setRecentsDim(mTaskStyle.dim);
         updateLiveTileRecentsStyle(taskView);
@@ -5902,7 +5912,7 @@ public abstract class RecentsView<
 
     public void updateRecentsStyle(RemoteTargetHandle handle) {
         TaskViewSimulator simulator = handle.getTaskViewSimulator();
-        simulator.setRecentsStyleTransform(1f, 0f);
+        simulator.setRecentsStyleTransform(1f, 0f, 0f);
         if (!isCustomRecentsStyleActive()) {
             return;
         }
@@ -5914,8 +5924,9 @@ public abstract class RecentsView<
             for (int taskId : taskView.getTaskIds()) {
                 if (targets.findTask(taskId) != null) {
                     updateTaskRecentsStyle(taskView);
-                    simulator.setRecentsStyleTransform(
-                            taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation());
+                    simulator.setRecentsStyleTransform(taskView.getRecentsScale(),
+                            taskView.getRecentsPrimaryTranslation(),
+                            taskView.getRecentsSecondaryTranslation());
                     return;
                 }
             }
@@ -5934,7 +5945,8 @@ public abstract class RecentsView<
             for (int taskId : taskView.getTaskIds()) {
                 if (targets.findTask(taskId) != null) {
                     handle.getTaskViewSimulator().setRecentsStyleTransform(
-                            taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation());
+                            taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation(),
+                            taskView.getRecentsSecondaryTranslation());
                     break;
                 }
             }

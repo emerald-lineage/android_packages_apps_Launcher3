@@ -105,10 +105,13 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
 
     private float mRecentsStyleScale = 1f;
     private float mRecentsStyleTranslation;
+    private float mRecentsStyleSecondaryTranslation;
 
-    public void setRecentsStyleTransform(float scale, float translation) {
+    public void setRecentsStyleTransform(float scale, float translation,
+            float secondaryTranslation) {
         mRecentsStyleScale = scale;
         mRecentsStyleTranslation = translation;
+        mRecentsStyleSecondaryTranslation = secondaryTranslation;
     }
 
     // Carousel properties
@@ -497,7 +500,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         mOrientationState.getOrientationHandler().setPrimary(mMatrix, MATRIX_POST_TRANSLATE,
                 taskPrimaryTranslation.value + mRecentsStyleTranslation);
         mOrientationState.getOrientationHandler().setSecondary(mMatrix, MATRIX_POST_TRANSLATE,
-                taskSecondaryTranslation.value);
+                taskSecondaryTranslation.value + mRecentsStyleSecondaryTranslation);
         mMatrix.postTranslate(taskGridTranslationX.value, taskGridTranslationY.value);
 
         mMatrix.postScale(carouselScale.value, carouselScale.value,

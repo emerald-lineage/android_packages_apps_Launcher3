@@ -413,9 +413,12 @@ constructor(
     val recentsPrimaryTranslation: Float
         get() = pagedOrientationHandler.getPrimaryValue(recentsTranslationX, recentsTranslationY)
 
-    fun setRecentsTranslation(translation: Float) {
-        val x = pagedOrientationHandler.getPrimaryValue(translation, 0f)
-        val y = pagedOrientationHandler.getPrimaryValue(0f, translation)
+    val recentsSecondaryTranslation: Float
+        get() = pagedOrientationHandler.getSecondaryValue(recentsTranslationX, recentsTranslationY)
+
+    fun setRecentsTranslation(primary: Float, secondary: Float = 0f) {
+        val x = pagedOrientationHandler.getPrimaryValue(primary, secondary)
+        val y = pagedOrientationHandler.getSecondaryValue(primary, secondary)
         if (recentsTranslationX == x && recentsTranslationY == y) return
         recentsTranslationX = x
         recentsTranslationY = y
