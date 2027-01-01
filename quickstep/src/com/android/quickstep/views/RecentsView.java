@@ -1113,6 +1113,7 @@ public abstract class RecentsView<
 
     private String mRecentsStyle = "default";
     private final RecentsStyle mTaskStyle = new RecentsStyle();
+    private boolean mTaskLaunchInProgress;
     /** HyperOS-independent pref: haptic tick while swiping recents cards. */
     private boolean mScrollHapticsEnabled = true;
 
@@ -4727,6 +4728,7 @@ public abstract class RecentsView<
             anim.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationStart(@NonNull Animator animation) {
+                    mTaskLaunchInProgress = true;
                     taskView.getThumbnailBounds(mTempRect, /*relativeToDragLayer=*/true);
                     getTaskDimension(mContainer.getDeviceProfile(), mTempPointF);
                     Rect fullscreenBounds = new Rect(0, 0, (int) mTempPointF.x,
@@ -4749,6 +4751,7 @@ public abstract class RecentsView<
 
                 @Override
                 public void onAnimationEnd(Animator animation) {
+                    mTaskLaunchInProgress = false;
                     // If live tile is not launching, reset the pivot applied above.
                     if (!taskView.isRunningTask()) {
                         runActionOnRemoteHandles(
@@ -4757,6 +4760,11 @@ public abstract class RecentsView<
                                             null);
                                 });
                     }
+                }
+
+                @Override
+                public void onAnimationCancel(Animator animation) {
+                    mTaskLaunchInProgress = false;
                 }
             });
         } else if (!showAsGrid && !isHyperOsStyleActive()) {
@@ -5897,7 +5905,14 @@ public abstract class RecentsView<
             return;
         }
         RecentsPagedOrientationHandler orientation = getPagedOrientationHandler();
-        float progress = getStackStyleOverlapFactor();
+        // While a task is opening, the launcher's own card must leave the deck on the same
+        // curve as the app window leash (TaskViewUtils.createRecentsWindowAnimator animates its
+        // stacked-style transform to identity with the launch duration and TOUCH_RESPONSE, the
+        // same that drives fullscreenProgress here); the stack-overlap curve would collapse the
+        // card to its natural rect at 35% and let the two surfaces wobble apart.
+        float progress = mTaskLaunchInProgress
+                ? 1f - mFullscreenProgress
+                : getStackStyleOverlapFactor();
         boolean hasScroll = isPageScrollsInitialized()
                 && index >= 0 && index < mPageScrolls.length;
         // Effective distance: page scroll plus the pending dismiss/reflow travel. With this input
