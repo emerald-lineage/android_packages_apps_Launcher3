@@ -334,6 +334,9 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val RECENTS_MEMINFO = backedUpItem("pref_recents_meminfo", true)
         @JvmField val RECENTS_MEMINFO_ZRAM = backedUpItem("pref_recents_meminfo_zram", false)
 
+    // Haptic tick while swiping cards in Recents (page boundaries and edge absorb).
+    @JvmField val RECENTS_SCROLL_HAPTICS = backedUpItem("pref_recents_scroll_haptics", true)
+
 
         @JvmField
         val FIXED_LANDSCAPE_MODE = backedUpItem(SettingsActivity.FIXED_LANDSCAPE_MODE, false)

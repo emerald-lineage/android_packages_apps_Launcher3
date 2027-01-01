@@ -1120,6 +1120,8 @@ public abstract class RecentsView<
      * exactly where it is in the deck instead of sliding while the deck transform fades out.
      */
     private boolean mKeepHyperOsStyleDuringLaunch;
+    /** HyperOS-independent pref: haptic tick while swiping recents cards. */
+    private boolean mScrollHapticsEnabled = true;
 
     private final SharedPreferences.OnSharedPreferenceChangeListener mPrefListener =
             (prefs, key) -> {
@@ -1127,12 +1129,19 @@ public abstract class RecentsView<
                     updateOverlapState();
                     resetTaskVisuals();
                     requestLayout();
+                } else if (LauncherPrefs.RECENTS_SCROLL_HAPTICS.getSharedPrefKey().equals(key)) {
+                    updateScrollHapticsState();
                 }
             };
+
+    private void updateScrollHapticsState() {
+        mScrollHapticsEnabled = LauncherPrefs.RECENTS_SCROLL_HAPTICS.get(getContext());
+    }
 
     public void updateOverlapState() {
         mRecentsStyle = LauncherPrefs.RECENTS_STYLE.get(getContext());
         mEnableOverlap = !mRecentsStyle.equals("default");
+        updateScrollHapticsState();
     }
 
     @Override
@@ -1792,6 +1801,9 @@ public abstract class RecentsView<
     }
 
     private void vibrateForScroll() {
+        if (!mScrollHapticsEnabled) {
+            return;
+        }
         long now = SystemClock.uptimeMillis();
         if (now - mScrollLastHapticTimestamp > mScrollHapticMinGapMillis) {
             mScrollLastHapticTimestamp = now;

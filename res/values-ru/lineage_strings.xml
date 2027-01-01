@@ -49,7 +49,7 @@
     <string name="trust_apps_info_hidden">Скрытые приложения и их виджеты не отображаются в меню приложений</string>
     <string name="trust_apps_info_protected">Для открытия защищенных приложений из лаунчера требуется аутентификация</string>
     <string name="recents_settings_title">Настройки экрана «Недавние»</string>
-    <string name="recents_settings_summary">Стиль, кнопки под карточками, память</string>
+    <string name="recents_settings_summary">Стиль, кнопки под карточками, память, вибрация</string>
     <string name="recents_style_title">Стиль экрана «Недавние»</string>
     <string name="recents_style_default">Обычный</string>
     <string name="recents_style_stock">Эффект масштаба</string>
@@ -64,5 +64,7 @@
     <string name="recents_actions_none">Ничего</string>
     <string name="recents_meminfo_title">Информация о памяти</string>
     <string name="recents_meminfo_zram_title">Информация о ZRAM</string>
+    <string name="recents_scroll_haptics_title">Вибрация при листании</string>
+    <string name="recents_scroll_haptics_summary">Лёгкая вибрация при перелистывании карточек и у края списка</string>
     <string name="meminfo_text">Доступно: %1$s | Всего: %2$s</string>
 </resources>

@@ -57,6 +57,13 @@
             android:persistent="true"
             android:dependency="pref_recents_meminfo" />
 
+        <SwitchPreferenceCompat
+            android:key="pref_recents_scroll_haptics"
+            android:title="@string/recents_scroll_haptics_title"
+            android:summary="@string/recents_scroll_haptics_summary"
+            android:defaultValue="true"
+            android:persistent="true" />
+
     </androidx.preference.PreferenceScreen>
 
     <SwitchPreferenceCompat

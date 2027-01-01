@@ -80,7 +80,7 @@
 
     <!-- Recents layout style (ported from the tester's crDroid 17.0 package, 22.11) -->
     <string name="recents_settings_title">Recents screen settings</string>
-    <string name="recents_settings_summary">Style, buttons under cards, memory</string>
+    <string name="recents_settings_summary">Style, buttons under cards, memory, vibration</string>
     <string name="recents_style_title">Recents layout style</string>
     <string name="recents_style_default">Default</string>
     <string name="recents_style_stock">Scale effect</string>
@@ -95,5 +95,7 @@
     <string name="recents_actions_none">None</string>
     <string name="recents_meminfo_title">Memory info</string>
     <string name="recents_meminfo_zram_title">ZRAM info</string>
+    <string name="recents_scroll_haptics_title">Vibration while swiping</string>
+    <string name="recents_scroll_haptics_summary">Light vibration when swiping cards and at the edge of the list</string>
     <string name="meminfo_text">%1$s available | %2$s</string>
 </resources>

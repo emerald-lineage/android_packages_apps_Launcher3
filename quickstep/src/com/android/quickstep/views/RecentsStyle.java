@@ -201,10 +201,8 @@ final class RecentsStyle {
             return;
         }
         // Positive depth = older than the focused card. AOSP's paged layout puts older pages on
-        // the left in LTR (newer on the right) and mirrors it in RTL, so distance is negative for
-        // older pages in LTR and positive in RTL. The HyperOS deck keeps that direction: older
-        // cards tuck behind on the left, newer ones overlap from the right.
-        boolean olderToLeft = !recentsRtl;
+        // the right in LTR and on the left in RTL, so the deck is mirrored together with pages.
+        boolean olderToLeft = recentsRtl;
         float rawDepth = (olderToLeft ? -distance : distance) / pageSize;
         // Deck depth follows the swipe a bit faster around the page boundaries (see HOS_SWIPE_TWIST);
         // the natural page position below still uses the untouched raw depth.
