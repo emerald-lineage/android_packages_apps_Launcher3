@@ -1188,6 +1188,11 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         determineScrollingStart(ev, 1.0f);
     }
 
+    /** Scales the touch slop needed to start scrolling; subclasses can make drags start sooner. */
+    protected float getTouchSlopScale() {
+        return 1f;
+    }
+
     /*
      * Determines if we should change the touch state to start scrolling after the
      * user moves their touch point too far.
@@ -1199,7 +1204,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
 
         final float primaryDirection = mOrientationHandler.getPrimaryDirection(ev, pointerIndex);
         final int diff = (int) Math.abs(primaryDirection - mLastMotion);
-        final int touchSlop = Math.round(touchSlopScale * mTouchSlop);
+        final int touchSlop = Math.round(touchSlopScale * mTouchSlop * getTouchSlopScale());
         boolean moved = diff > touchSlop || ev.getAction() == ACTION_MOVE_ALLOW_EASY_FLING;
 
         if (moved) {
@@ -1551,8 +1556,14 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     protected boolean shouldFlingForVelocity(int velocity) {
-        float threshold = mAllowEasyFling ? mEasyFlingThresholdVelocity : mFlingThresholdVelocity;
+        float threshold = (mAllowEasyFling ? mEasyFlingThresholdVelocity : mFlingThresholdVelocity)
+                * getFlingThresholdScale();
         return Math.abs(velocity) > threshold;
+    }
+
+    /** Scales the fling velocity threshold; subclasses can make flings easier. */
+    protected float getFlingThresholdScale() {
+        return 1f;
     }
 
     protected void resetTouchState() {

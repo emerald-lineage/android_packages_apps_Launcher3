@@ -217,13 +217,13 @@ constructor(
                 }
             } else {
                 val centerPageIndex: Int = recentsView.pageNearestToCenterOfScreen
-                // 2 tasks either side of the central task. The HyperOS deck shows one extra
-                // peek card on each side (two older cards left, the newer card right) and the
-                // next older card starts peeking while the page is still settling, so it keeps
-                // 3 tasks either side: their thumbnails are already loaded before they become
-                // visible and are not evicted/reloaded while swiping back and forth (which used
-                // to show the grey placeholder of the peeking card for a moment).
-                val extra = if (recentsView.isHyperOsStyleActive()) 1 else 0
+                // 2 tasks either side of the central task. The HyperOS deck shows extra peek
+                // cards on both sides (two older cards left, the newer card right), and a fast
+                // fling can pass several pages before the settled window catches up, so it keeps
+                // a wider 5 tasks either side: their thumbnails are already loaded before they
+                // become visible and are not evicted/reloaded while swiping back and forth
+                // (which used to show the grey placeholder of the peeking card for a moment).
+                val extra = if (recentsView.isHyperOsStyleActive()) 3 else 0
                 val lowerIndex = max(0, centerPageIndex - 2 - extra)
                 val upperIndex = centerPageIndex + 2 + extra
 

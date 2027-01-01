@@ -534,7 +534,11 @@ public abstract class RecentsView<
     public static final float UPDATE_SYSUI_FLAGS_THRESHOLD = 0.85f;
     private static final float STACK_STYLE_FULLSCREEN_PROGRESS = 0.35f;
     /** Shortens the page snap/fling settle for the HyperOS deck so it feels snappy. */
-    private static final float HOS_SNAP_DURATION_SCALE = 0.55f;
+    private static final float HOS_SNAP_DURATION_SCALE = 0.42f;
+    /** HyperOS deck: a lighter flick already flips to the next card. */
+    private static final float HOS_FLING_THRESHOLD_SCALE = 0.7f;
+    /** HyperOS deck: scroll starts after a shorter drag, the card reacts right away. */
+    private static final float HOS_TOUCH_SLOP_SCALE = 0.65f;
 
     protected final CONTAINER_TYPE mContainer;
     private final float mFastFlingVelocity;
@@ -5879,6 +5883,16 @@ public abstract class RecentsView<
     /** Whether the HyperOS stacked deck is the active recents layout. */
     public boolean isHyperOsStyleActive() {
         return isCustomRecentsStyleActive() && mRecentsStyle.equals("hyperos");
+    }
+
+    @Override
+    protected float getFlingThresholdScale() {
+        return isHyperOsStyleActive() ? HOS_FLING_THRESHOLD_SCALE : 1f;
+    }
+
+    @Override
+    protected float getTouchSlopScale() {
+        return isHyperOsStyleActive() ? HOS_TOUCH_SLOP_SCALE : 1f;
     }
 
     private float getStackStyleOverlapFactor() {
