@@ -52,6 +52,13 @@ final class RecentsStyle {
     float secondaryTranslation;
     float elevation;
     float dim;
+    /**
+     * True when the card is completely hidden: either deeper than the last visible deck slot
+     * (all such cards sit at the same rest place under the one above them) or past the two newer
+     * pages that are still partly on screen. Such a card is skipped in the draw pass - drawing it
+     * only wastes GPU fill.
+     */
+    boolean culled;
 
     /**
      * Horizontal pull of a stacked card at the given distance from the centre, as a magnitude
@@ -116,6 +123,7 @@ final class RecentsStyle {
         secondaryTranslation = 0f;
         elevation = 0f;
         dim = 0f;
+        culled = false;
         if (taskSize <= 0f || progress <= 0f || "default".equals(style)) {
             return;
         }
@@ -199,6 +207,13 @@ final class RecentsStyle {
         // The deck follows the scroll linearly: at rest points the geometry is the MiuiHome one,
         // between them the card tracks the finger 1:1, with no rubber-band slowdown mid-swipe.
         float depth = rawDepth;
+        // Older cards past HOS_DECK_DEPTH all rest in the same place, so the first one past the
+        // deck hides every deeper one exactly; a card more than one page beyond that is never
+        // visible. Newer cards from two pages on are fully off screen. Only when the deck is
+        // fully settled: while the recents are opening or closing (progress < 1) the cards are
+        // still travelling from their paged positions and a deep card can show on its way in.
+        culled = progress >= 0.999f
+                && (depth >= HOS_DECK_DEPTH + 1f - 0.001f || depth <= -2f + 0.001f);
 
         float focusEdge = HOS_CARD_EDGE;
         float edge = hyperOsEdge(depth, focusEdge);

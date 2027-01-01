@@ -1930,6 +1930,9 @@ constructor(
         setRecentsTranslation(0f)
         setRecentsDim(0f)
         translationZ = 0f
+        // The HyperOS deck hides the cards it does not draw (RecentsStyle.culled); a recycled
+        // or reset card must not stay invisible.
+        visibility = View.VISIBLE
         setIconVisibleForGesture(true)
         settledProgressDismiss = 1f
         setColorTint(0f, 0)

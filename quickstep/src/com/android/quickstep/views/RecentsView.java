@@ -5918,6 +5918,10 @@ public abstract class RecentsView<
         taskView.setRecentsTranslation(mTaskStyle.translation, mTaskStyle.secondaryTranslation);
         taskView.setTranslationZ(mTaskStyle.elevation);
         taskView.setRecentsDim(mTaskStyle.dim);
+        int visibility = mTaskStyle.culled ? INVISIBLE : VISIBLE;
+        if (taskView.getVisibility() != visibility) {
+            taskView.setVisibility(visibility);
+        }
         updateLiveTileRecentsStyle(taskView);
     }
 
