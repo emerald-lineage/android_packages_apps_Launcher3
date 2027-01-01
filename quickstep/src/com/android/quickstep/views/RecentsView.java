@@ -4759,8 +4759,11 @@ public abstract class RecentsView<
                     }
                 }
             });
-        } else if (!showAsGrid) {
+        } else if (!showAsGrid && !isHyperOsStyleActive()) {
             // We are launching an adjacent task, so parallax the center and other adjacent task.
+            // HyperOS deck: skip this parallax. It writes View.TRANSLATION_X / SCALE_X directly
+            // on TaskViews, bypassing applyTranslationX()/applyScale() where the deck geometry
+            // lives, and the overlapping cards visibly twitch at the start of the launch.
             float displacementX = taskView.getWidth() * (toScale - 1f);
             float primaryTranslation = mIsRtl ? -displacementX : displacementX;
             anim.play(ObjectAnimator.ofFloat(getPageAt(centerTaskIndex),

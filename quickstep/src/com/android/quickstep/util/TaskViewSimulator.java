@@ -103,15 +103,15 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
     public final AnimatedFloat taskGridTranslationX = new AnimatedFloat();
     public final AnimatedFloat taskGridTranslationY = new AnimatedFloat();
 
-    private float mRecentsStyleScale = 1f;
-    private float mRecentsStyleTranslation;
-    private float mRecentsStyleSecondaryTranslation;
+    public final AnimatedFloat recentsStyleScale = new AnimatedFloat();
+    public final AnimatedFloat recentsStyleTranslation = new AnimatedFloat();
+    public final AnimatedFloat recentsStyleSecondaryTranslation = new AnimatedFloat();
 
     public void setRecentsStyleTransform(float scale, float translation,
             float secondaryTranslation) {
-        mRecentsStyleScale = scale;
-        mRecentsStyleTranslation = translation;
-        mRecentsStyleSecondaryTranslation = secondaryTranslation;
+        recentsStyleScale.value = scale;
+        recentsStyleTranslation.value = translation;
+        recentsStyleSecondaryTranslation.value = secondaryTranslation;
     }
 
     // Carousel properties
@@ -157,6 +157,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         Resources resources = context.getResources();
         mIsRecentsRtl = mOrientationState.getOrientationHandler().getRecentsRtlSetting(resources);
         carouselScale.value = 1f;
+        recentsStyleScale.value = 1f;
     }
 
     /**
@@ -473,7 +474,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
 
         float fullScreenProgress = Utilities.boundToRange(this.fullScreenProgress.value, 0, 1);
         mCurrentFullscreenParams.setProgress(fullScreenProgress, recentsViewScale.value,
-                carouselScale.value * mRecentsStyleScale);
+                carouselScale.value * recentsStyleScale.value);
 
         // Apply thumbnail matrix
         float taskWidth = mTaskRect.width();
@@ -495,12 +496,13 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
             }
         }
 
-        mMatrix.postScale(mRecentsStyleScale, mRecentsStyleScale,
+        float styleScale = recentsStyleScale.value;
+        mMatrix.postScale(styleScale, styleScale,
                 mFullTaskSize.exactCenterX(), mFullTaskSize.exactCenterY());
         mOrientationState.getOrientationHandler().setPrimary(mMatrix, MATRIX_POST_TRANSLATE,
-                taskPrimaryTranslation.value + mRecentsStyleTranslation);
+                taskPrimaryTranslation.value + recentsStyleTranslation.value);
         mOrientationState.getOrientationHandler().setSecondary(mMatrix, MATRIX_POST_TRANSLATE,
-                taskSecondaryTranslation.value + mRecentsStyleSecondaryTranslation);
+                taskSecondaryTranslation.value + recentsStyleSecondaryTranslation.value);
         mMatrix.postTranslate(taskGridTranslationX.value, taskGridTranslationY.value);
 
         mMatrix.postScale(carouselScale.value, carouselScale.value,

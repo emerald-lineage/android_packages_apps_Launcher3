@@ -275,6 +275,19 @@ public final class TaskViewUtils {
 
         for (RemoteTargetHandle targetHandle : remoteTargetHandles) {
             TaskViewSimulator tvsLocal = targetHandle.getTaskViewSimulator();
+            // Start the opening window at the card's current stacked-style transform (the
+            // HyperOS deck scale/offset, or any other custom recents style) and ease it to
+            // identity, so the app grows from the card instead of jumping to the natural
+            // task rect and shaking on launch.
+            tvsLocal.setRecentsStyleTransform(taskView.getRecentsScale(),
+                    taskView.getRecentsPrimaryTranslation(),
+                    taskView.getRecentsSecondaryTranslation());
+            out.setFloat(tvsLocal.recentsStyleScale,
+                    AnimatedFloat.VALUE, 1f, TOUCH_RESPONSE);
+            out.setFloat(tvsLocal.recentsStyleTranslation,
+                    AnimatedFloat.VALUE, 0f, TOUCH_RESPONSE);
+            out.setFloat(tvsLocal.recentsStyleSecondaryTranslation,
+                    AnimatedFloat.VALUE, 0f, TOUCH_RESPONSE);
             out.setFloat(tvsLocal.fullScreenProgress,
                     AnimatedFloat.VALUE, 1, TOUCH_RESPONSE);
             out.setFloat(tvsLocal.recentsViewScale,

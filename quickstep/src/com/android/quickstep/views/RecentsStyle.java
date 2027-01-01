@@ -230,9 +230,11 @@ final class RecentsStyle {
         }
         // MiuiHome stacking: newer cards draw above the focused one, older cards below it and
         // below each other, independent of the child order (which is reversed for RTL pages).
-        // The focused card is not singled out - the cards are simply stacked by age.
-        float targetElevation = -HOS_ELEVATION_STEP
-                * Math.max(-2f, Math.min((float) HOS_DECK_DEPTH, depth));
+        // The focused card is not singled out - the cards are simply stacked by age. Older cards
+        // past the deck depth all sit at the same edge-0 rest place, so the elevation must keep
+        // dropping with depth: otherwise a far older card (whose thumbnail is not loaded) draws
+        // on top of the depth-2 card and shows up as a blank white sliver behind the deck.
+        float targetElevation = -HOS_ELEVATION_STEP * Math.max(-2f, depth);
 
         scale = 1f + (targetScale - 1f) * progress;
         translation = primaryShift * progress;
