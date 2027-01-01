@@ -533,12 +533,6 @@ public abstract class RecentsView<
     // The threshold at which we update the SystemUI flags when animating from the task into the app
     public static final float UPDATE_SYSUI_FLAGS_THRESHOLD = 0.85f;
     private static final float STACK_STYLE_FULLSCREEN_PROGRESS = 0.35f;
-    /** Shortens the page snap/fling settle for the HyperOS deck so it feels snappy. */
-    private static final float HOS_SNAP_DURATION_SCALE = 0.42f;
-    /** HyperOS deck: a lighter flick already flips to the next card. */
-    private static final float HOS_FLING_THRESHOLD_SCALE = 0.7f;
-    /** HyperOS deck: scroll starts after a shorter drag, the card reacts right away. */
-    private static final float HOS_TOUCH_SLOP_SCALE = 0.65f;
 
     protected final CONTAINER_TYPE mContainer;
     private final float mFastFlingVelocity;
@@ -1119,13 +1113,6 @@ public abstract class RecentsView<
 
     private String mRecentsStyle = "default";
     private final RecentsStyle mTaskStyle = new RecentsStyle();
-    /**
-     * HyperOS deck: while the focused card zooms to fullscreen on launch, keep the deck geometry
-     * instead of morphing every card to the natural paged layout. The launcher scales the whole
-     * recents view around the tapped card's current bounds, so the card grows smoothly from
-     * exactly where it is in the deck instead of sliding while the deck transform fades out.
-     */
-    private boolean mKeepHyperOsStyleDuringLaunch;
     /** HyperOS-independent pref: haptic tick while swiping recents cards. */
     private boolean mScrollHapticsEnabled = true;
 
@@ -3558,17 +3545,6 @@ public abstract class RecentsView<
         return true;
     }
 
-    @Override
-    protected boolean snapToPage(int whichPage, int delta, int duration, boolean immediate) {
-        debugLog(PAGE_SCROLL_TAG,
-                "snapToPage, whichPage: " + whichPage + ", delta: " + delta + ", duration: "
-                        + duration + ", immediate: " + immediate);
-        if (!immediate && duration > 0 && isHyperOsStyleActive()) {
-            duration = Math.max(120, Math.round(duration * HOS_SNAP_DURATION_SCALE));
-        }
-        return super.snapToPage(whichPage, delta, duration, immediate);
-    }
-
     private int getNextPageInternal(int delta, TaskGridNavHelper.TaskNavDirection direction,
             boolean cycle) {
         if (!showAsGrid()) {
@@ -4739,16 +4715,6 @@ public abstract class RecentsView<
     @SuppressLint("Recycle")
     public AnimatorSet createAdjacentPageAnimForTaskLaunch(TaskView taskView) {
         AnimatorSet anim = new AnimatorSet();
-        if (isHyperOsStyleActive()) {
-            mKeepHyperOsStyleDuringLaunch = true;
-            anim.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(@NonNull Animator animation) {
-                    mKeepHyperOsStyleDuringLaunch = false;
-                }
-            });
-        }
-
         int taskIndex = indexOfChild(taskView);
         int centerTaskIndex = getCurrentPage();
 
@@ -4793,13 +4759,8 @@ public abstract class RecentsView<
                     }
                 }
             });
-        } else if (!showAsGrid && !isHyperOsStyleActive()) {
+        } else if (!showAsGrid) {
             // We are launching an adjacent task, so parallax the center and other adjacent task.
-            // HyperOS deck: skip this stock parallax. It writes View.TRANSLATION_X / SCALE_X
-            // directly on TaskViews, bypassing TaskView.applyTranslationX()/applyScale() where
-            // the deck geometry lives; on the overlapping newer card that made the cards twitch
-            // sideways for a few frames at the start of the launch. The tapped card still zooms
-            // from its deck position via the launch animator / TaskViewSimulator.
             float displacementX = taskView.getWidth() * (toScale - 1f);
             float primaryTranslation = mIsRtl ? -displacementX : displacementX;
             anim.play(ObjectAnimator.ofFloat(getPageAt(centerTaskIndex),
@@ -5885,22 +5846,9 @@ public abstract class RecentsView<
         return isCustomRecentsStyleActive() && mRecentsStyle.equals("hyperos");
     }
 
-    @Override
-    protected float getFlingThresholdScale() {
-        return isHyperOsStyleActive() ? HOS_FLING_THRESHOLD_SCALE : 1f;
-    }
-
-    @Override
-    protected float getTouchSlopScale() {
-        return isHyperOsStyleActive() ? HOS_TOUCH_SLOP_SCALE : 1f;
-    }
-
     private float getStackStyleOverlapFactor() {
         if (!isCustomRecentsStyleActive()) {
             return 0f;
-        }
-        if (mKeepHyperOsStyleDuringLaunch && "hyperos".equals(mRecentsStyle)) {
-            return 1f;
         }
         if (mFullscreenProgress >= STACK_STYLE_FULLSCREEN_PROGRESS) {
             return 0f;
