@@ -273,6 +273,9 @@ public final class TaskViewUtils {
                     Arrays.asList(remoteTargetHandles), dp, recentsView, taskView, out);
         }
 
+        final boolean cardHasStyleTransform = taskView.getRecentsScale() != 1f
+                || taskView.getRecentsPrimaryTranslation() != 0f
+                || taskView.getRecentsSecondaryTranslation() != 0f;
         for (RemoteTargetHandle targetHandle : remoteTargetHandles) {
             TaskViewSimulator tvsLocal = targetHandle.getTaskViewSimulator();
             // Start the opening window at the card's current stacked-style transform (the
@@ -304,15 +307,21 @@ public final class TaskViewUtils {
                     }
                     applier.scheduleApply(showTransaction);
 
-                    taskView.getThumbnailBounds(TEMP_THUMBNAIL_BOUNDS, /*relativeToDragLayer=*/
-                            true);
-                    getTaskDimension(container.getDeviceProfile(),
-                            TEMP_TASK_DIMENSION);
-                    TEMP_FULLSCREEN_BOUNDS.set(0, 0, (int) TEMP_TASK_DIMENSION.x,
-                            (int) TEMP_TASK_DIMENSION.y);
-                    Utilities.getPivotsForScalingRectToRect(TEMP_THUMBNAIL_BOUNDS,
-                            TEMP_FULLSCREEN_BOUNDS, TEMP_PIVOT);
-                    tvsLocal.setPivotOverride(TEMP_PIVOT);
+                    // A card carrying a stacked-style transform is shifted/scaled away from the
+                    // natural task rect; the zoom has to end on that rect, so keep the simulator
+                    // pivot computed from the full task rect (set up by getFullScreenScale)
+                    // instead of deriving it from the shifted card bounds.
+                    if (!cardHasStyleTransform) {
+                        taskView.getThumbnailBounds(TEMP_THUMBNAIL_BOUNDS,
+                                /*relativeToDragLayer=*/true);
+                        getTaskDimension(container.getDeviceProfile(),
+                                TEMP_TASK_DIMENSION);
+                        TEMP_FULLSCREEN_BOUNDS.set(0, 0, (int) TEMP_TASK_DIMENSION.x,
+                                (int) TEMP_TASK_DIMENSION.y);
+                        Utilities.getPivotsForScalingRectToRect(TEMP_THUMBNAIL_BOUNDS,
+                                TEMP_FULLSCREEN_BOUNDS, TEMP_PIVOT);
+                        tvsLocal.setPivotOverride(TEMP_PIVOT);
+                    }
                 }
             });
             out.addOnFrameCallback(() -> {

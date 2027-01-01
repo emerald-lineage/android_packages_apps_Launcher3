@@ -117,7 +117,7 @@ final class RecentsStyle {
      */
     void update(String style, float distance, float taskSize, float pageSpacing,
             float progress, boolean recentsRtl, float windowPrimary,
-            float naturalPrimaryCenter) {
+            float naturalPrimaryCenter, boolean launchInProgress) {
         scale = 1f;
         translation = 0f;
         secondaryTranslation = 0f;
@@ -130,7 +130,7 @@ final class RecentsStyle {
         progress = Math.min(1f, progress);
         if ("hyperos".equals(style)) {
             updateHyperOs(distance, taskSize, pageSpacing, progress, recentsRtl,
-                    windowPrimary, naturalPrimaryCenter);
+                    windowPrimary, naturalPrimaryCenter, launchInProgress);
             return;
         }
         float dist = recentsRtl ? distance : -distance;
@@ -192,7 +192,8 @@ final class RecentsStyle {
      * the bottom area is laid out for it.
      */
     private void updateHyperOs(float distance, float taskSize, float pageSpacing, float progress,
-            boolean recentsRtl, float windowPrimary, float naturalPrimaryCenter) {
+            boolean recentsRtl, float windowPrimary, float naturalPrimaryCenter,
+            boolean launchInProgress) {
         if (windowPrimary <= 0f) {
             return;
         }
@@ -212,7 +213,11 @@ final class RecentsStyle {
         // visible. Newer cards from two pages on are fully off screen. Only when the deck is
         // fully settled: while the recents are opening or closing (progress < 1) the cards are
         // still travelling from their paged positions and a deep card can show on its way in.
-        culled = progress >= 0.999f
+        // The exception is the launch animation: there the deck only ever expands towards the
+        // natural layout while the opening card zooms to full screen, so the deep cards stay
+        // hidden (off screen or behind the depth-2 card) and must not be drawn again - drawing
+        // all 17 cards slowed the launch frames down to 125-165 ms, which stuttered the zoom.
+        culled = (progress >= 0.999f || launchInProgress)
                 && (depth >= HOS_DECK_DEPTH + 1f - 0.001f || depth <= -2f + 0.001f);
 
         float focusEdge = HOS_CARD_EDGE;

@@ -4722,6 +4722,9 @@ public abstract class RecentsView<
         float toScale = getMaxScaleForFullScreen();
         boolean showAsGrid = showAsGrid();
         boolean zoomInTaskView = showAsGrid ? taskView.isLargeTile() : taskIndex == centerTaskIndex;
+        final boolean taskHasStyleTransform = taskView.getRecentsScale() != 1f
+                || taskView.getRecentsPrimaryTranslation() != 0f
+                || taskView.getRecentsSecondaryTranslation() != 0f;
         if (zoomInTaskView) {
             anim.play(ObjectAnimator.ofFloat(this, RECENTS_SCALE_PROPERTY, toScale));
             anim.play(ObjectAnimator.ofFloat(this, FULLSCREEN_PROGRESS, 1));
@@ -4729,12 +4732,21 @@ public abstract class RecentsView<
                 @Override
                 public void onAnimationStart(@NonNull Animator animation) {
                     mTaskLaunchInProgress = true;
-                    taskView.getThumbnailBounds(mTempRect, /*relativeToDragLayer=*/true);
-                    getTaskDimension(mContainer.getDeviceProfile(), mTempPointF);
-                    Rect fullscreenBounds = new Rect(0, 0, (int) mTempPointF.x,
-                            (int) mTempPointF.y);
-                    Utilities.getPivotsForScalingRectToRect(mTempRect, fullscreenBounds,
-                            mTempPointF);
+                    if (taskHasStyleTransform) {
+                        // The card still carries its stacked-style scale/offset, so its current
+                        // bounds are not the natural task rect. The zoom must land on that rect,
+                        // so use the full-screen pivot of the task rect instead of scaling about
+                        // the shifted card bounds (which left the animation ~80 px off and
+                        // snapped sideways at the end).
+                        getMaxScaleForFullScreen();
+                    } else {
+                        taskView.getThumbnailBounds(mTempRect, /*relativeToDragLayer=*/true);
+                        getTaskDimension(mContainer.getDeviceProfile(), mTempPointF);
+                        Rect fullscreenBounds = new Rect(0, 0, (int) mTempPointF.x,
+                                (int) mTempPointF.y);
+                        Utilities.getPivotsForScalingRectToRect(mTempRect, fullscreenBounds,
+                                mTempPointF);
+                    }
                     setPivotX(mTempPointF.x);
                     setPivotY(mTempPointF.y);
 
@@ -5928,7 +5940,7 @@ public abstract class RecentsView<
                 mLastComputedTaskSize.exactCenterX(), mLastComputedTaskSize.exactCenterY());
         mTaskStyle.update(mRecentsStyle, distance, orientation.getPrimarySize(taskView),
                 mPageSpacing, hasScroll ? progress : 0f, mIsRtl,
-                windowPrimary, naturalPrimaryCenter);
+                windowPrimary, naturalPrimaryCenter, mTaskLaunchInProgress);
         taskView.setRecentsScale(mTaskStyle.scale);
         taskView.setRecentsTranslation(mTaskStyle.translation, mTaskStyle.secondaryTranslation);
         taskView.setTranslationZ(mTaskStyle.elevation);
