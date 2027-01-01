@@ -533,6 +533,8 @@ public abstract class RecentsView<
     // The threshold at which we update the SystemUI flags when animating from the task into the app
     public static final float UPDATE_SYSUI_FLAGS_THRESHOLD = 0.85f;
     private static final float STACK_STYLE_FULLSCREEN_PROGRESS = 0.35f;
+    /** Shortens the page snap/fling settle for the HyperOS deck so it feels snappy. */
+    private static final float HOS_SNAP_DURATION_SCALE = 0.55f;
 
     protected final CONTAINER_TYPE mContainer;
     private final float mFastFlingVelocity;
@@ -3557,6 +3559,9 @@ public abstract class RecentsView<
         debugLog(PAGE_SCROLL_TAG,
                 "snapToPage, whichPage: " + whichPage + ", delta: " + delta + ", duration: "
                         + duration + ", immediate: " + immediate);
+        if (!immediate && duration > 0 && isHyperOsStyleActive()) {
+            duration = Math.max(120, Math.round(duration * HOS_SNAP_DURATION_SCALE));
+        }
         return super.snapToPage(whichPage, delta, duration, immediate);
     }
 

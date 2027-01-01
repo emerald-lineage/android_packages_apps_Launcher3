@@ -44,14 +44,6 @@ final class RecentsStyle {
     private static final float HOS_DIM_EXPONENT = 2.5f;
     /** TranslationZ step per page of depth; keeps newer cards above and older cards below. */
     private static final float HOS_ELEVATION_STEP = 10f;
-    /**
-     * Swipe response curve: depth is warped by this amplitude (in pages) before the deck layout
-     * is applied. Cards therefore cover most of the way quickly around page boundaries (where a
-     * swipe starts and snaps) and ease in the middle; integer depths are unchanged, so all rest
-     * positions stay exactly the MiuiHome ones. 0 = linear, 0.07 gives ~1.44x speed at the
-     * boundaries and ~0.56x mid-swipe.
-     */
-    private static final float HOS_SWIPE_TWIST = 0.07f;
 
     float scale = 1f;
     /** Translation along the paging axis (X for the regular horizontal recents). */
@@ -204,9 +196,9 @@ final class RecentsStyle {
         // the right in LTR and on the left in RTL, so the deck is mirrored together with pages.
         boolean olderToLeft = recentsRtl;
         float rawDepth = (olderToLeft ? -distance : distance) / pageSize;
-        // Deck depth follows the swipe a bit faster around the page boundaries (see HOS_SWIPE_TWIST);
-        // the natural page position below still uses the untouched raw depth.
-        float depth = hyperOsTwist(rawDepth);
+        // The deck follows the scroll linearly: at rest points the geometry is the MiuiHome one,
+        // between them the card tracks the finger 1:1, with no rubber-band slowdown mid-swipe.
+        float depth = rawDepth;
 
         float focusEdge = HOS_CARD_EDGE;
         float edge = hyperOsEdge(depth, focusEdge);
@@ -247,15 +239,6 @@ final class RecentsStyle {
         secondaryTranslation = secondaryShift * progress;
         elevation = targetElevation * progress;
         dim = targetDim * progress;
-    }
-
-    /**
-     * Swipe response curve of the deck: {@code depth + HOS_SWIPE_TWIST * sin(2*pi*depth)}.
-     * Smooth everywhere, strictly increasing for the chosen amplitude and identical to the raw
-     * depth on every integer page, so the rest places of the deck do not change at all.
-     */
-    private static float hyperOsTwist(float depth) {
-        return depth + HOS_SWIPE_TWIST * (float) Math.sin(2.0 * Math.PI * depth);
     }
 
     /** Older-side edge of a card at {@code depth}, as a fraction of the window width. */
