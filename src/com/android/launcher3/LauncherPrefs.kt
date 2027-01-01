@@ -323,8 +323,17 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
 
         @JvmField val ENABLE_COMPOSITION_TRACING = backedUpItem(COMPOSITION_TRACING_PREF_KEY, false)
 
-        // Overview layout: "default", "stock" (scale effect), "staple" (Kami), "ios", "oxygen".
+        // Overview layout: "default", "stock" (scale effect), "staple" (Kami), "ios", "oxygen",
+        // "hyperos" (stacked deck).
         @JvmField val RECENTS_STYLE = backedUpItem("pref_recents_style", "default")
+
+        // Buttons under the recents cards: "screenshot", "clear_all", "both" or "none".
+        @JvmField val RECENTS_ACTIONS = backedUpItem("pref_recents_actions", "both")
+
+        // Memory summary line under the recents cards, above the navigation bar.
+        @JvmField val RECENTS_MEMINFO = backedUpItem("pref_recents_meminfo", true)
+        @JvmField val RECENTS_MEMINFO_ZRAM = backedUpItem("pref_recents_meminfo_zram", false)
+
 
         @JvmField
         val FIXED_LANDSCAPE_MODE = backedUpItem(SettingsActivity.FIXED_LANDSCAPE_MODE, false)

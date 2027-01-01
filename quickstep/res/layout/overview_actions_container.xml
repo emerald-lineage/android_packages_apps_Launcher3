@@ -69,4 +69,22 @@
         android:layout_gravity="bottom|center_horizontal"
         android:visibility="gone" />
 
+    <!-- Memory summary under the cards: centered between the Screenshot / Clear all row and the
+         navigation bar. Visibility is driven by pref_recents_meminfo, position and alpha by
+         OverviewActionsView. -->
+    <com.android.quickstep.views.MemInfoView
+        android:id="@+id/recents_meminfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:gravity="center"
+        android:singleLine="true"
+        android:includeFontPadding="false"
+        android:textColor="#D9FFFFFF"
+        android:textSize="12sp"
+        android:shadowColor="#66000000"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:visibility="gone" />
+
 </com.android.quickstep.views.OverviewActionsView>

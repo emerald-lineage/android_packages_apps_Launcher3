@@ -18,6 +18,47 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:launcher="http://schemas.android.com/apk/res-auto">
 
+    <!-- Recents screen settings: style, buttons under cards, memory info. Shown as a separate
+         sub-screen; the same preferences are not duplicated in the main launcher settings. -->
+    <androidx.preference.PreferenceScreen
+        android:key="pref_recents_screen"
+        android:title="@string/recents_settings_title"
+        android:summary="@string/recents_settings_summary"
+        android:persistent="false">
+
+        <ListPreference
+            android:key="pref_recents_style"
+            android:title="@string/recents_style_title"
+            android:entries="@array/recents_styles_entries"
+            android:entryValues="@array/recents_styles_values"
+            android:defaultValue="default"
+            android:persistent="true"
+            android:summary="%s" />
+
+        <ListPreference
+            android:key="pref_recents_actions"
+            android:title="@string/recents_actions_title"
+            android:entries="@array/recents_actions_entries"
+            android:entryValues="@array/recents_actions_values"
+            android:defaultValue="both"
+            android:persistent="true"
+            android:summary="%s" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_recents_meminfo"
+            android:title="@string/recents_meminfo_title"
+            android:defaultValue="true"
+            android:persistent="true" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_recents_meminfo_zram"
+            android:title="@string/recents_meminfo_zram_title"
+            android:defaultValue="false"
+            android:persistent="true"
+            android:dependency="pref_recents_meminfo" />
+
+    </androidx.preference.PreferenceScreen>
+
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="pref_workspace_lock"
@@ -103,14 +144,5 @@
     <Preference
         android:key="pref_trust_apps"
         android:title="@string/trust_apps_manager_name" />
-
-    <ListPreference
-        android:key="pref_recents_style"
-        android:title="@string/recents_style_title"
-        android:entries="@array/recents_styles_entries"
-        android:entryValues="@array/recents_styles_values"
-        android:defaultValue="default"
-        android:persistent="true"
-        android:summary="%s" />
 
 </androidx.preference.PreferenceScreen>

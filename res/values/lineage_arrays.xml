@@ -17,13 +17,15 @@
 <resources>
 
     <!-- Recents layout style (ported from the tester's crDroid 17.0 package, 22.11):
-         "stock" is the scale effect, "staple" is the Kami stack, "oxygen" the OxygenOS one. -->
+         "stock" is the scale effect, "staple" is the Kami stack, "oxygen" the OxygenOS one,
+         "hyperos" is the HyperOS stacked deck. -->
     <string-array name="recents_styles_entries">
         <item>@string/recents_style_default</item>
         <item>@string/recents_style_stock</item>
         <item>@string/recents_style_staple</item>
         <item>@string/recents_style_ios</item>
         <item>@string/recents_style_oxygen</item>
+        <item>@string/recents_style_hyperos</item>
     </string-array>
 
     <string-array name="recents_styles_values" translatable="false">
@@ -32,6 +34,22 @@
         <item>staple</item>
         <item>ios</item>
         <item>oxygen</item>
+        <item>hyperos</item>
+    </string-array>
+
+    <!-- Buttons shown under the recents cards -->
+    <string-array name="recents_actions_entries">
+        <item>@string/recents_actions_screenshot</item>
+        <item>@string/recents_actions_clear_all</item>
+        <item>@string/recents_actions_both</item>
+        <item>@string/recents_actions_none</item>
+    </string-array>
+
+    <string-array name="recents_actions_values" translatable="false">
+        <item>screenshot</item>
+        <item>clear_all</item>
+        <item>both</item>
+        <item>none</item>
     </string-array>
 
 </resources>

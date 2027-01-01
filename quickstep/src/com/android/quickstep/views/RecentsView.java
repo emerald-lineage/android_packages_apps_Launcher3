@@ -1053,7 +1053,8 @@ public abstract class RecentsView<
             View clearAllAction = actionsView.findViewById(R.id.action_clear_all);
             if (clearAllAction != null) {
                 clearAllAction.setOnClickListener(this::dismissAllTasks);
-                clearAllAction.setVisibility(View.VISIBLE);
+                // Visibility is owned by OverviewActionsView, which applies the
+                // "Buttons under cards" preference (screenshot / clear all / both / none).
             }
         }
         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
@@ -1112,6 +1113,13 @@ public abstract class RecentsView<
 
     private String mRecentsStyle = "default";
     private final RecentsStyle mTaskStyle = new RecentsStyle();
+    /**
+     * HyperOS deck: while the focused card zooms to fullscreen on launch, keep the deck geometry
+     * instead of morphing every card to the natural paged layout. The launcher scales the whole
+     * recents view around the tapped card's current bounds, so the card grows smoothly from
+     * exactly where it is in the deck instead of sliding while the deck transform fades out.
+     */
+    private boolean mKeepHyperOsStyleDuringLaunch;
 
     private final SharedPreferences.OnSharedPreferenceChangeListener mPrefListener =
             (prefs, key) -> {
@@ -2140,7 +2148,7 @@ public abstract class RecentsView<
             simulator.taskSecondaryTranslation.value = 0;
             simulator.fullScreenProgress.value = 0;
             simulator.recentsViewScale.value = 1;
-            simulator.setRecentsStyleTransform(1f, 0f);
+            simulator.setRecentsStyleTransform(1f, 0f, 0f);
         });
         // Reapply runningTask related attributes as they might have been reset by
         // resetViewTransforms().
@@ -4710,6 +4718,15 @@ public abstract class RecentsView<
     @SuppressLint("Recycle")
     public AnimatorSet createAdjacentPageAnimForTaskLaunch(TaskView taskView) {
         AnimatorSet anim = new AnimatorSet();
+        if (isHyperOsStyleActive()) {
+            mKeepHyperOsStyleDuringLaunch = true;
+            anim.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(@NonNull Animator animation) {
+                    mKeepHyperOsStyleDuringLaunch = false;
+                }
+            });
+        }
 
         int taskIndex = indexOfChild(taskView);
         int centerTaskIndex = getCurrentPage();
@@ -4755,8 +4772,13 @@ public abstract class RecentsView<
                     }
                 }
             });
-        } else if (!showAsGrid) {
+        } else if (!showAsGrid && !isHyperOsStyleActive()) {
             // We are launching an adjacent task, so parallax the center and other adjacent task.
+            // HyperOS deck: skip this stock parallax. It writes View.TRANSLATION_X / SCALE_X
+            // directly on TaskViews, bypassing TaskView.applyTranslationX()/applyScale() where
+            // the deck geometry lives; on the overlapping newer card that made the cards twitch
+            // sideways for a few frames at the start of the launch. The tapped card still zooms
+            // from its deck position via the launch animator / TaskViewSimulator.
             float displacementX = taskView.getWidth() * (toScale - 1f);
             float primaryTranslation = mIsRtl ? -displacementX : displacementX;
             anim.play(ObjectAnimator.ofFloat(getPageAt(centerTaskIndex),
@@ -5833,12 +5855,23 @@ public abstract class RecentsView<
 
     public boolean isStackRecentsStyleActive() {
         return isCustomRecentsStyleActive() && (mRecentsStyle.equals("staple")
-                || mRecentsStyle.equals("ios") || mRecentsStyle.equals("oxygen"));
+                || mRecentsStyle.equals("ios") || mRecentsStyle.equals("oxygen")
+                || mRecentsStyle.equals("hyperos"));
+    }
+
+    /** Whether the HyperOS stacked deck is the active recents layout. */
+    public boolean isHyperOsStyleActive() {
+        return isCustomRecentsStyleActive() && mRecentsStyle.equals("hyperos");
     }
 
     private float getStackStyleOverlapFactor() {
-        if (!isCustomRecentsStyleActive()
-                || mFullscreenProgress >= STACK_STYLE_FULLSCREEN_PROGRESS) {
+        if (!isCustomRecentsStyleActive()) {
+            return 0f;
+        }
+        if (mKeepHyperOsStyleDuringLaunch && "hyperos".equals(mRecentsStyle)) {
+            return 1f;
+        }
+        if (mFullscreenProgress >= STACK_STYLE_FULLSCREEN_PROGRESS) {
             return 0f;
         }
         float stackProgress = Utilities.boundToRange(
@@ -5877,7 +5910,8 @@ public abstract class RecentsView<
 
     private void updateTaskRecentsStyle(TaskView taskView, int index) {
         if (!isCustomRecentsStyleActive() && taskView.getRecentsScale() == 1f
-                && taskView.getRecentsPrimaryTranslation() == 0f) {
+                && taskView.getRecentsPrimaryTranslation() == 0f
+                && taskView.getRecentsSecondaryTranslation() == 0f) {
             return;
         }
         RecentsPagedOrientationHandler orientation = getPagedOrientationHandler();
@@ -5891,10 +5925,15 @@ public abstract class RecentsView<
                 ? mPageScrolls[index] - orientation.getPrimaryScroll(this)
                         + taskView.getPrimaryDismissTranslationProperty().get(taskView)
                 : 0f;
+        // Geometry of the deck in the recents window's own coordinates (see RecentsStyle).
+        float windowPrimary = orientation.getPrimaryValue(getWidth(), getHeight());
+        float naturalPrimaryCenter = orientation.getPrimaryValue(
+                mLastComputedTaskSize.exactCenterX(), mLastComputedTaskSize.exactCenterY());
         mTaskStyle.update(mRecentsStyle, distance, orientation.getPrimarySize(taskView),
-                mPageSpacing, hasScroll ? progress : 0f, mIsRtl);
+                mPageSpacing, hasScroll ? progress : 0f, mIsRtl,
+                windowPrimary, naturalPrimaryCenter);
         taskView.setRecentsScale(mTaskStyle.scale);
-        taskView.setRecentsTranslation(mTaskStyle.translation);
+        taskView.setRecentsTranslation(mTaskStyle.translation, mTaskStyle.secondaryTranslation);
         taskView.setTranslationZ(mTaskStyle.elevation);
         taskView.setRecentsDim(mTaskStyle.dim);
         updateLiveTileRecentsStyle(taskView);
@@ -5902,7 +5941,7 @@ public abstract class RecentsView<
 
     public void updateRecentsStyle(RemoteTargetHandle handle) {
         TaskViewSimulator simulator = handle.getTaskViewSimulator();
-        simulator.setRecentsStyleTransform(1f, 0f);
+        simulator.setRecentsStyleTransform(1f, 0f, 0f);
         if (!isCustomRecentsStyleActive()) {
             return;
         }
@@ -5914,8 +5953,9 @@ public abstract class RecentsView<
             for (int taskId : taskView.getTaskIds()) {
                 if (targets.findTask(taskId) != null) {
                     updateTaskRecentsStyle(taskView);
-                    simulator.setRecentsStyleTransform(
-                            taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation());
+                    simulator.setRecentsStyleTransform(taskView.getRecentsScale(),
+                            taskView.getRecentsPrimaryTranslation(),
+                            taskView.getRecentsSecondaryTranslation());
                     return;
                 }
             }
@@ -5934,7 +5974,8 @@ public abstract class RecentsView<
             for (int taskId : taskView.getTaskIds()) {
                 if (targets.findTask(taskId) != null) {
                     handle.getTaskViewSimulator().setRecentsStyleTransform(
-                            taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation());
+                            taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation(),
+                            taskView.getRecentsSecondaryTranslation());
                     break;
                 }
             }
