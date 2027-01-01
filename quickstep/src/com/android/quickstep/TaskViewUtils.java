@@ -273,9 +273,6 @@ public final class TaskViewUtils {
                     Arrays.asList(remoteTargetHandles), dp, recentsView, taskView, out);
         }
 
-        final boolean cardHasStyleTransform = taskView.getRecentsScale() != 1f
-                || taskView.getRecentsPrimaryTranslation() != 0f
-                || taskView.getRecentsSecondaryTranslation() != 0f;
         for (RemoteTargetHandle targetHandle : remoteTargetHandles) {
             TaskViewSimulator tvsLocal = targetHandle.getTaskViewSimulator();
             // Start the opening window at the card's current stacked-style transform (the
@@ -301,6 +298,18 @@ public final class TaskViewUtils {
                 @Override
                 public void onAnimationStart(Animator animation) {
                     super.onAnimationStart(animation);
+                    // The card's stacked-style transform must be read at start, not when the
+                    // animator was composed: a stack update right before launch can reset the
+                    // card transforms. Re-apply the style (idempotent at fp=0) and read the live
+                    // state regardless of which start listener runs first; a stale check left
+                    // both the card and the app window ~94 px off at the end of the launch.
+                    recentsView.applyTaskStyleForLaunch(taskView);
+                    final boolean cardHasStyleTransform = taskView.getRecentsScale() != 1f
+                            || taskView.getRecentsPrimaryTranslation() != 0f
+                            || taskView.getRecentsSecondaryTranslation() != 0f;
+                    tvsLocal.setRecentsStyleTransform(taskView.getRecentsScale(),
+                            taskView.getRecentsPrimaryTranslation(),
+                            taskView.getRecentsSecondaryTranslation());
                     final SurfaceTransaction showTransaction = new SurfaceTransaction();
                     for (int i = targets.apps.length - 1; i >= 0; --i) {
                         showTransaction.getTransaction().show(targets.apps[i].leash);

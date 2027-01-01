@@ -4722,9 +4722,6 @@ public abstract class RecentsView<
         float toScale = getMaxScaleForFullScreen();
         boolean showAsGrid = showAsGrid();
         boolean zoomInTaskView = showAsGrid ? taskView.isLargeTile() : taskIndex == centerTaskIndex;
-        final boolean taskHasStyleTransform = taskView.getRecentsScale() != 1f
-                || taskView.getRecentsPrimaryTranslation() != 0f
-                || taskView.getRecentsSecondaryTranslation() != 0f;
         if (zoomInTaskView) {
             anim.play(ObjectAnimator.ofFloat(this, RECENTS_SCALE_PROPERTY, toScale));
             anim.play(ObjectAnimator.ofFloat(this, FULLSCREEN_PROGRESS, 1));
@@ -4732,6 +4729,13 @@ public abstract class RecentsView<
                 @Override
                 public void onAnimationStart(@NonNull Animator animation) {
                     mTaskLaunchInProgress = true;
+                    // Re-apply the deck style now that launch mode is active: a stack update just
+                    // before launch can leave the card at identity until the first progress tick,
+                    // and the pivot choice below must match the style the card carries on screen.
+                    doScrollScale();
+                    final boolean taskHasStyleTransform = taskView.getRecentsScale() != 1f
+                            || taskView.getRecentsPrimaryTranslation() != 0f
+                            || taskView.getRecentsSecondaryTranslation() != 0f;
                     if (taskHasStyleTransform) {
                         // The card still carries its stacked-style scale/offset, so its current
                         // bounds are not the natural task rect. The zoom must land on that rect,
@@ -5908,6 +5912,15 @@ public abstract class RecentsView<
         if (mEnableOverlap) {
             updateTaskRecentsStyle(taskView, indexOfChild(taskView));
         }
+    }
+
+    /**
+     * Re-applies the stacked-style transform of a task when its launch animation starts.
+     * The transform can be reset by a stack update between composing the animator and its start,
+     * while the launch window reads the card state in its own start listener (order-independent).
+     */
+    public void applyTaskStyleForLaunch(TaskView taskView) {
+        updateTaskRecentsStyle(taskView);
     }
 
     private void updateTaskRecentsStyle(TaskView taskView, int index) {
