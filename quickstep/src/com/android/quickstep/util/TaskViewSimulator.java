@@ -66,6 +66,8 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
 
     private static final String TAG = "TaskViewSimulator";
     private static final boolean DEBUG = false;
+    /** LAUNCHDBG: per-frame launch logging to logcat (temporary). */
+    public static boolean sDbg = false;
 
     private final Rect mTmpCropRect = new Rect();
     private final RectF mTempRectF = new RectF();
@@ -531,6 +533,12 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         params.applySurfaceParams(surfaceTransaction == null
                 ? params.createSurfaceParams(this) : surfaceTransaction);
 
+        if (sDbg) {
+            Log.d("LAUNCHDBG", "TVS apply t=" + (android.os.SystemClock.uptimeMillis() % 100000)
+                    + " alpha=" + params.getTargetAlpha()
+                    + " " + dbgState());
+        }
+
         if (!DEBUG) {
             return;
         }
@@ -584,6 +592,29 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
         } else {
             builder.setLayer(baseLayer);
         }
+    }
+
+    /** LAUNCHDBG: one-line snapshot of simulator transform state. */
+    public String dbgState() {
+        RectF cur = getCurrentRect();
+        return "fp=" + fullScreenProgress.value
+                + " rvScale=" + recentsViewScale.value
+                + " rvScroll=" + recentsViewScroll.value
+                + " style=" + recentsStyleScale.value + "," + recentsStyleTranslation.value
+                + "," + recentsStyleSecondaryTranslation.value
+                + " piv=" + mPivot.x + "," + mPivot.y
+                + " pivOv=" + (mPivotOverride == null ? "null"
+                        : mPivotOverride.x + "," + mPivotOverride.y)
+                + " taskRect=" + mTaskRect
+                + " fullTask=" + mFullTaskSize
+                + " pos=" + mThumbnailPosition
+                + " primaryT=" + taskPrimaryTranslation.value
+                + " secondaryT=" + taskSecondaryTranslation.value
+                + " rvT=" + recentsViewPrimaryTranslation.value
+                + "," + recentsViewSecondaryTranslation.value
+                + " cur=[" + ((int) cur.left) + "," + ((int) cur.top) + ","
+                + ((int) cur.right) + "," + ((int) cur.bottom) + "]"
+                + " carousel=" + carouselScale.value;
     }
 
     /**

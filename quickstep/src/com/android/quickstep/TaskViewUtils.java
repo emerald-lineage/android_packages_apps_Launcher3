@@ -276,6 +276,18 @@ public final class TaskViewUtils {
         final boolean cardHasStyleTransform = taskView.getRecentsScale() != 1f
                 || taskView.getRecentsPrimaryTranslation() != 0f
                 || taskView.getRecentsSecondaryTranslation() != 0f;
+        Log.d("LAUNCHDBG", "WIN create t="
+                + (android.os.SystemClock.uptimeMillis() % 100000)
+                + " cardStyleTf=" + cardHasStyleTransform
+                + " cardS=" + taskView.getRecentsScale()
+                + " cardT=" + taskView.getRecentsPrimaryTranslation()
+                + "," + taskView.getRecentsSecondaryTranslation()
+                + " cardXY=" + taskView.getTranslationX() + "," + taskView.getTranslationY()
+                + " cardScaleXY=" + taskView.getScaleX() + "," + taskView.getScaleY()
+                + " taskIdx=" + recentsView.indexOfChild(taskView)
+                + " curPage=" + recentsView.getCurrentPage()
+                + " handles=" + remoteTargetHandles.length);
+        recentsView.logLaunchDbgAlways("WIN create");
         for (RemoteTargetHandle targetHandle : remoteTargetHandles) {
             TaskViewSimulator tvsLocal = targetHandle.getTaskViewSimulator();
             // Start the opening window at the card's current stacked-style transform (the
@@ -301,6 +313,11 @@ public final class TaskViewUtils {
                 @Override
                 public void onAnimationStart(Animator animation) {
                     super.onAnimationStart(animation);
+                    TaskViewSimulator.sDbg = true;
+                    recentsView.logLaunchDbgAlways("WIN animStart");
+                    Log.d("LAUNCHDBG", "TVS setup t="
+                            + (android.os.SystemClock.uptimeMillis() % 100000)
+                            + " " + tvsLocal.dbgState());
                     final SurfaceTransaction showTransaction = new SurfaceTransaction();
                     for (int i = targets.apps.length - 1; i >= 0; --i) {
                         showTransaction.getTransaction().show(targets.apps[i].leash);
@@ -763,12 +780,16 @@ public final class TaskViewUtils {
                 public void onAnimationCancel(Animator animation) {
                     super.onAnimationCancel(animation);
                     recentsView.onTaskLaunchedInLiveTileModeCancelled();
+                    recentsView.logLaunchDbgAlways("WIN animCancel");
+                    TaskViewSimulator.sDbg = false;
                 }
 
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     super.onAnimationEnd(animation);
                     recentsView.setTaskLaunchCancelledRunnable(null);
+                    recentsView.logLaunchDbgAlways("WIN animEnd");
+                    TaskViewSimulator.sDbg = false;
                 }
             };
         } else if (RecentsViewContainer.containerFromContext(
@@ -783,8 +804,16 @@ public final class TaskViewUtils {
             windowAnimEndListener = new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
+                    recentsView.logLaunchDbgAlways("WIN animEnd(nonClosing)");
+                    TaskViewSimulator.sDbg = false;
                     recentsView.finishRecentsAnimation(false /* toHome */,
                             () -> launcherStateManager.goToState(NORMAL, false));
+                }
+
+                @Override
+                public void onAnimationCancel(Animator animation) {
+                    recentsView.logLaunchDbgAlways("WIN animCancel(nonClosing)");
+                    TaskViewSimulator.sDbg = false;
                 }
             };
         } else {
@@ -797,6 +826,17 @@ public final class TaskViewUtils {
         if (recentsView.getRunningTaskIndex() != -1) {
             pa.addOnFrameCallback(recentsView::redrawLiveTile);
         }
+        pa.addOnFrameCallback(() -> {
+            recentsView.logLaunchDbg("frameEnd");
+            for (RemoteTargetHandle handle : recentsView.getRemoteTargetHandles() == null
+                    ? new RemoteTargetHandle[0] : recentsView.getRemoteTargetHandles()) {
+                if (TaskViewSimulator.sDbg) {
+                    Log.d("LAUNCHDBG", "TVS frame t="
+                            + (android.os.SystemClock.uptimeMillis() % 100000)
+                            + " " + handle.getTaskViewSimulator().dbgState());
+                }
+            }
+        });
         anim.play(pa.buildAnim());
 
         // Set the current animation first, before adding windowAnimEndListener. Setting current
@@ -872,6 +912,18 @@ public final class TaskViewUtils {
                 recentsView.indexOfChild(taskView));
         int gridTranslationY = deviceProfile.getDeviceProperties().isLargeScreen()
                 ? (int) taskView.getGridTranslationY() : 0;
+        Log.d("LAUNCHDBG", "TVS init t="
+                + (android.os.SystemClock.uptimeMillis() % 100000)
+                + " scrollOffset=" + scrollOffset
+                + " taskIdx=" + recentsView.indexOfChild(taskView)
+                + " cardS=" + taskView.getRecentsScale()
+                + " cardT=" + taskView.getRecentsPrimaryTranslation()
+                + "," + taskView.getRecentsSecondaryTranslation()
+                + " gridT=" + gridTranslationY
+                + " rvScale=" + recentsView.getScaleX()
+                + " rvScroll=" + recentsView.getScrollX() + "," + recentsView.getScrollY()
+                + " rvPiv=" + recentsView.getPivotX() + "," + recentsView.getPivotY()
+                + " rvFp=" + recentsView.getCurrentPage());
 
         for (RemoteTargetHandle handle : handleList) {
             TaskViewSimulator tvsLocal = handle.getTaskViewSimulator();

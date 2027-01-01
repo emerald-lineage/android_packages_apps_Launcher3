@@ -433,6 +433,7 @@ public abstract class RecentsView<
                     view.setTaskViewsResistanceTranslation(view.mTaskViewsSecondaryTranslation);
                     view.updateTaskViewsSnapshotRadius();
                     view.updatePageOffsets();
+                    view.logLaunchDbg("scaleProp=" + scale);
                 }
 
                 @Override
@@ -2183,6 +2184,7 @@ public abstract class RecentsView<
         if (mEnableOverlap) {
             updatePageOffsets();
         }
+        logLaunchDbg("setFP=" + fullscreenProgress);
     }
 
     private void updateTaskStackListenerState() {
@@ -4759,6 +4761,10 @@ public abstract class RecentsView<
                                                 .setPivotOverride(mTempPointF));
                         mBlurUtils.setDrawLiveTileBelowRecents(false);
                     }
+                    logLaunchDbgAlways("launcherAnimStart zoom=" + zoomInTaskView
+                            + " idx=" + taskIndex + "/" + centerTaskIndex
+                            + " styleTf=" + taskHasStyleTransform + " toScale=" + toScale
+                            + " pivot=" + mTempPointF.x + "," + mTempPointF.y);
                 }
 
                 @Override
@@ -4772,11 +4778,13 @@ public abstract class RecentsView<
                                             null);
                                 });
                     }
+                    logLaunchDbgAlways("launcherAnimEnd");
                 }
 
                 @Override
                 public void onAnimationCancel(Animator animation) {
                     mTaskLaunchInProgress = false;
+                    logLaunchDbgAlways("launcherAnimCancel");
                 }
             });
         } else if (!showAsGrid && !isHyperOsStyleActive()) {
@@ -5851,6 +5859,7 @@ public abstract class RecentsView<
         super.onScrollChanged(l, t, oldl, oldt);
         dispatchScrollChanged();
         doScrollScale();
+        logLaunchDbg("scrollChanged l=" + oldl + "->" + l + " t=" + oldt + "->" + t);
     }
 
     private boolean isCustomRecentsStyleActive() {
@@ -5950,7 +5959,81 @@ public abstract class RecentsView<
             taskView.setVisibility(visibility);
         }
         updateLiveTileRecentsStyle(taskView);
+        if (TaskViewSimulator.sDbg || mTaskLaunchInProgress) {
+            boolean near = index <= 1 || Math.abs(index - getCurrentPage()) <= 1
+                    || (getRunningTaskIndex() >= 0
+                            && Math.abs(index - getRunningTaskIndex()) <= 1)
+                    || taskView.isRunningTask();
+            if (near) {
+                Log.d("LAUNCHDBG", "R updateStyle t="
+                        + (android.os.SystemClock.uptimeMillis() % 100000)
+                        + " idx=" + index + " launch=" + mTaskLaunchInProgress
+                        + " fp=" + mFullscreenProgress + " prog=" + progress
+                        + " hasScroll=" + hasScroll + " dist=" + distance
+                        + " pageScroll=" + (hasScroll ? mPageScrolls[index] : Float.NaN)
+                        + " pscroll=" + orientation.getPrimaryScroll(this)
+                        + " out s=" + mTaskStyle.scale + " t=" + mTaskStyle.translation
+                        + " t2=" + mTaskStyle.secondaryTranslation
+                        + " cull=" + mTaskStyle.culled + " " + dbgTaskState(taskView));
+            }
+        }
     }
+
+    // ==== LAUNCHDBG (temporary launch diagnostics) ====
+    private String dbgTaskState(TaskView tv) {
+        int[] ids = tv.getTaskIds();
+        return "tv" + (ids.length > 0 ? ids[0] : -1)
+                + "{recS=" + tv.getRecentsScale()
+                + " recT=" + tv.getRecentsPrimaryTranslation()
+                + " recT2=" + tv.getRecentsSecondaryTranslation()
+                + " tX=" + tv.getTranslationX() + " tY=" + tv.getTranslationY()
+                + " sX=" + tv.getScaleX() + " sY=" + tv.getScaleY()
+                + " l=" + tv.getLeft() + " t=" + tv.getTop()
+                + " w=" + tv.getWidth() + " h=" + tv.getHeight()
+                + " vis=" + tv.getVisibility() + " z=" + tv.getTranslationZ() + "}";
+    }
+
+    public void logLaunchDbg(String where) {
+        if (!TaskViewSimulator.sDbg && !mTaskLaunchInProgress) {
+            return;
+        }
+        logLaunchDbgAlways(where);
+    }
+
+    public void logLaunchDbgAlways(String where) {
+        StringBuilder sb = new StringBuilder(512);
+        sb.append("R ").append(where)
+                .append(" t=").append(android.os.SystemClock.uptimeMillis() % 100000)
+                .append(" fp=").append(mFullscreenProgress)
+                .append(" launch=").append(mTaskLaunchInProgress)
+                .append(" scale=").append(getScaleX())
+                .append(" piv=").append(getPivotX()).append(",").append(getPivotY())
+                .append(" scroll=").append(getScrollX()).append(",").append(getScrollY())
+                .append(" pscroll=").append(getPagedOrientationHandler().getPrimaryScroll(this))
+                .append(" cur=").append(getCurrentPage())
+                .append(" run=").append(getRunningTaskIndex())
+                .append(" pageScrolls=")
+                .append(mPageScrolls == null ? "null" : Arrays.toString(mPageScrolls))
+                .append(" taskSize=").append(mLastComputedTaskSize)
+                .append(" modal=").append(mTaskModalness)
+                .append(" adjOff=").append(mAdjacentPageHorizontalOffset)
+                .append(" style=").append(mRecentsStyle)
+                .append(" overlap=").append(mEnableOverlap);
+        int cur = getCurrentPage();
+        int run = getRunningTaskIndex();
+        for (int i = 0; i < getChildCount(); i++) {
+            View c = getChildAt(i);
+            if (!(c instanceof TaskView tv)) {
+                continue;
+            }
+            if (i <= 1 || Math.abs(i - cur) <= 1 || (run >= 0 && Math.abs(i - run) <= 1)) {
+                sb.append(" [").append(i).append("]").append(dbgTaskState(tv))
+                        .append(" off=").append(getScrollOffset(i));
+            }
+        }
+        Log.d("LAUNCHDBG", sb.toString());
+    }
+    // ==== /LAUNCHDBG ====
 
     public void updateRecentsStyle(RemoteTargetHandle handle) {
         TaskViewSimulator simulator = handle.getTaskViewSimulator();
@@ -5986,9 +6069,18 @@ public abstract class RecentsView<
             }
             for (int taskId : taskView.getTaskIds()) {
                 if (targets.findTask(taskId) != null) {
-                    handle.getTaskViewSimulator().setRecentsStyleTransform(
+                    TaskViewSimulator sim = handle.getTaskViewSimulator();
+                    sim.setRecentsStyleTransform(
                             taskView.getRecentsScale(), taskView.getRecentsPrimaryTranslation(),
                             taskView.getRecentsSecondaryTranslation());
+                    if (TaskViewSimulator.sDbg || mTaskLaunchInProgress) {
+                        Log.d("LAUNCHDBG", "R liveTile t="
+                                + (android.os.SystemClock.uptimeMillis() % 100000)
+                                + " taskId=" + taskId + " sim.style="
+                                + sim.recentsStyleScale.value + ","
+                                + sim.recentsStyleTranslation.value + ","
+                                + sim.recentsStyleSecondaryTranslation.value);
+                    }
                     break;
                 }
             }
